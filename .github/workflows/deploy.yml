@@ -25,6 +25,6 @@ jobs:
         run: |
           install -m 600 /dev/null "$RUNNER_TEMP/key"
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
-          echo "152.53.23.218 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFb/Pb86w8tbwjfMDgQm4C/uBBSovxv8fK4wexYbAzhK" > "$RUNNER_TEMP/known_hosts"
+          echo "127.0.0.1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBGrNR6VaOEalB08RHK42GRHjwyOR8uIH8IBjFm9KeJi" > "$RUNNER_TEMP/known_hosts"
           ssh -i "$RUNNER_TEMP/key" -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o IdentitiesOnly=yes \
-            claude-dev@152.53.23.218 "${GITHUB_REPOSITORY#*/}"
+            claude-dev@127.0.0.1 "${GITHUB_REPOSITORY#*/}"
