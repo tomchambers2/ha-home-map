@@ -21,7 +21,7 @@ jobs:
     steps:
       - name: Deploy
         env:
-          KEY: ${{ secrets.HETZNER_DEPLOY_KEY }}
+          KEY: ${{ secrets.HOMESERVER_DEPLOY_KEY }}
         run: |
           install -m 600 /dev/null "$RUNNER_TEMP/key"
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
