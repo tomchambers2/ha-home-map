@@ -13,3 +13,6 @@ Merging to main deploys. `.github/workflows/deploy.yml` reaches netcup, where
 
 After a deploy, check the panel renders in light and dark themes (about
 1344x952 canvas at 1600x1100, no console errors).
+
+House photos and textures for the 3D view are not in git. Rebuild them with
+`private/tools/build_assets.py` (local only) and copy them with `bin/push-assets`.

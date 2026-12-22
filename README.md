@@ -12,7 +12,7 @@ An interactive floor plan panel for Home Assistant. View your home's rooms with 
 - **Heating status** — radiator/climate entity display
 - **Smart plugs** — on/off state, click to toggle, draggable in edit mode
 - **Solar summary** — PV, battery, grid and home power
-- **3D view** — cut-away isometric view with every layer, people, roof solar array, and click/hover control of lights and plugs
+- **3D view** — the house in real 3D (three.js): orbit round it, drop the roof, cut away floor by floor, or walk through it at eye height. Lights are real lights (click to switch), with plugs, radiators, open windows, room temperatures and people (presence sensors and radar) live. Surfaces are cut from photos of the house, and clicking a room opens its photos.
 - **Occupancy detection** — presence indicators per room
 - **Multi-floor support** — tab between floors, synced with HA floor registry
 - **Auto-discovery** — rooms auto-generated from HA areas, entities matched by area
@@ -65,3 +65,13 @@ After installation, "Home Map" appears in your sidebar. The panel auto-generates
 
 ### Edit mode
 ![Edit mode](screenshots/edit-mode.png)
+
+## 3D view and house photos
+
+The 3D view (`static/house3d.js`) builds walls, doors, windows, stairs and the roof from the floor plan. A floor drawn separately from the one below can be placed over it with `place3d: {x, y, w, h}` on the floor (in ground-floor plan units).
+
+Textures, wall colours and per-room photo galleries come from `manifest.json` in `/config/home_map_assets` on Home Assistant, served only to logged-in users at `/api/home_map/asset/...`. These are private house photos, so they are built outside this repo and copied over with `bin/push-assets <dir>`. The manifest lists `textures` (names of `tex/<name>.jpg`), `rooms` (per HA area: `floor` texture or colour, `wall` colour, optional `feature` wall texture) and `photos` (per HA area, plus `exterior` and `garden`).
+
+## Tests
+
+`npm test` runs the unit tests and the Playwright tests. The Playwright tests run `panel.js` inside a stand-in Home Assistant (`tests/harness`) with a small made-up house in `tests/fixtures`.

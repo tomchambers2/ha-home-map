@@ -1,0 +1,231 @@
+{
+ "unitsPerMeter": 50,
+ "migrations": {
+  "bathroom_temp": true,
+  "plugs_seeded": true
+ },
+ "floors": [
+  {
+   "id": "ground",
+   "name": "Ground",
+   "rooms": [
+    {
+     "id": "r1",
+     "name": "Lounge",
+     "area_id": "lounge",
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "rects": [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 250,
+       "h": 200
+      }
+     ],
+     "sensors": {
+      "temperature": [
+       {
+        "entity_id": "sensor.lounge_temperature",
+        "x": 0.2,
+        "y": 0.2
+       }
+      ],
+      "humidity": [],
+      "occupancy": [
+       {
+        "entity_id": "binary_sensor.lounge_presence",
+        "x": 0.7,
+        "y": 0.7
+       }
+      ],
+      "air_quality": []
+     },
+     "lights": [
+      {
+       "entity_id": "light.lounge_lamp",
+       "x": 0.5,
+       "y": 0.5
+      }
+     ],
+     "climate": [],
+     "windows": [],
+     "radar": [],
+     "plugs": [
+      {
+       "entity_id": "switch.lounge_plug",
+       "x": 0.3,
+       "y": 0.12
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "name": "Hall",
+     "area_id": "hall",
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "rects": [
+      {
+       "x": 250,
+       "y": 0,
+       "w": 100,
+       "h": 300
+      }
+     ],
+     "sensors": {
+      "temperature": [],
+      "humidity": [],
+      "occupancy": [],
+      "air_quality": []
+     },
+     "lights": [],
+     "climate": [],
+     "windows": [],
+     "radar": [],
+     "plugs": []
+    },
+    {
+     "id": "r3",
+     "name": "Kitchen",
+     "area_id": "kitchen",
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "rects": [
+      {
+       "x": 0,
+       "y": 200,
+       "w": 250,
+       "h": 100
+      }
+     ],
+     "sensors": {
+      "temperature": [],
+      "humidity": [],
+      "occupancy": [],
+      "air_quality": []
+     },
+     "lights": [],
+     "climate": [],
+     "windows": [
+      {
+       "entity_id": "binary_sensor.kitchen_window",
+       "x": 0.5,
+       "y": 1
+      }
+     ],
+     "radar": [],
+     "plugs": []
+    },
+    {
+     "id": "r4",
+     "name": "Garden",
+     "area_id": "garden",
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "rects": [
+      {
+       "x": 0,
+       "y": -300,
+       "w": 350,
+       "h": 300
+      }
+     ],
+     "sensors": {
+      "temperature": [],
+      "humidity": [],
+      "occupancy": [],
+      "air_quality": []
+     },
+     "lights": [],
+     "climate": [],
+     "windows": [],
+     "radar": [],
+     "plugs": []
+    }
+   ]
+  },
+  {
+   "id": "first",
+   "name": "First",
+   "place3d": {
+    "x": 0,
+    "y": 0,
+    "w": 350,
+    "h": 300
+   },
+   "rooms": [
+    {
+     "id": "r5",
+     "name": "Bedroom",
+     "area_id": "bedroom",
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "rects": [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 250,
+       "h": 300
+      }
+     ],
+     "sensors": {
+      "temperature": [],
+      "humidity": [],
+      "occupancy": [],
+      "air_quality": []
+     },
+     "lights": [
+      {
+       "entity_id": "light.bedroom_ceiling",
+       "x": 0.5,
+       "y": 0.5
+      }
+     ],
+     "climate": [],
+     "windows": [],
+     "radar": [],
+     "plugs": []
+    },
+    {
+     "id": "r6",
+     "name": "Landing",
+     "area_id": "landing",
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "rects": [
+      {
+       "x": 250,
+       "y": 0,
+       "w": 100,
+       "h": 300
+      }
+     ],
+     "sensors": {
+      "temperature": [],
+      "humidity": [],
+      "occupancy": [],
+      "air_quality": []
+     },
+     "lights": [],
+     "climate": [],
+     "windows": [],
+     "radar": [],
+     "plugs": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "textures": [
+  "floor_pine"
+ ],
+ "rooms": {
+  "lounge": {
+   "floor": "floor_pine",
+   "wall": "#e6d9b0"
+  }
+ },
+ "photos": {
+  "lounge": [
+   {
+    "file": "photos/lounge/one.jpg",
+    "taken": "2026-01-02"
+   },
+   {
+    "file": "photos/lounge/two.jpg",
+    "taken": "2026-01-01"
+   }
+  ],
+  "exterior": [
+   {
+    "file": "photos/lounge/one.jpg",
+    "taken": "2026-01-02"
+   }
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Copy the 3D view's photos and textures to Home Assistant (/config/home_map_assets).
+# They are Tom's own house photos, so they never go in this public repo; they are
+# built by private/tools/build_assets.py from his PixelUnion library.
+# Usage: bin/push-assets <dir with manifest.json>   (run from a machine that can `ssh homeserver`)
+set -euo pipefail
+SRC=${1:?usage: bin/push-assets <assets dir>}
+[ -f "$SRC/manifest.json" ] || { echo "no manifest.json in $SRC" >&2; exit 1; }
+tar -C "$SRC" -czf - . | ssh homeserver 'ssh ha-host "rm -rf /config/home_map_assets.new && mkdir -p /config/home_map_assets.new && tar -xzf - -C /config/home_map_assets.new && rm -rf /config/home_map_assets.old && { [ ! -d /config/home_map_assets ] || mv /config/home_map_assets /config/home_map_assets.old; } && mv /config/home_map_assets.new /config/home_map_assets && rm -rf /config/home_map_assets.old && du -sh /config/home_map_assets"'

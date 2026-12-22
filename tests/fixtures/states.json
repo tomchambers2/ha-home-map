@@ -1,0 +1,53 @@
+[
+ {
+  "entity_id": "light.lounge_lamp",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "Lounge lamp",
+   "supported_color_modes": [
+    "brightness"
+   ]
+  }
+ },
+ {
+  "entity_id": "light.bedroom_ceiling",
+  "state": "on",
+  "attributes": {
+   "brightness": 255
+  }
+ },
+ {
+  "entity_id": "sensor.lounge_temperature",
+  "state": "20.5",
+  "attributes": {}
+ },
+ {
+  "entity_id": "binary_sensor.lounge_presence",
+  "state": "on",
+  "attributes": {}
+ },
+ {
+  "entity_id": "switch.lounge_plug",
+  "state": "off",
+  "attributes": {}
+ },
+ {
+  "entity_id": "binary_sensor.kitchen_window",
+  "state": "on",
+  "attributes": {}
+ },
+ {
+  "entity_id": "sun.sun",
+  "state": "above_horizon",
+  "attributes": {
+   "elevation": 20
+  }
+ },
+ {
+  "entity_id": "person.test",
+  "state": "home",
+  "attributes": {
+   "friendly_name": "Test Person"
+  }
+ }
+]

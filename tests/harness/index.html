@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Home Map harness</title>
+<style>html,body{margin:0;height:100%;background:#111}home-map-panel{display:block;height:100vh}</style></head>
+<body>
+<script type="module">
+// A minimal stand-in for the Home Assistant frontend's hass object.
+const plan = await (await fetch("/fixture/plan.json")).json();
+const list = await (await fetch("/fixture/states.json")).json();
+const ws = await (await fetch("/fixture/ws.json")).json();
+const states = Object.fromEntries(list.map(s => [s.entity_id, s]));
+window.__calls = [];
+const dark = new URLSearchParams(location.search).get("dark") !== "0";
+const hass = {
+  states, themes: { darkMode: dark }, auth: { data: { access_token: "test-token" } },
+  callWS: async msg => ws[msg.type] || [],
+  callApi: async (method, p) => { if (method === "GET" && p === "home_map/floor_plan") return plan; return { success: true }; },
+  callService: async (domain, service, data) => {
+    window.__calls.push({ domain, service, data });
+    const s = states[data.entity_id];
+    if (s && service === "toggle") { window.__setState(data.entity_id, s.state === "on" ? "off" : "on"); }
+  },
+  fetchWithAuth: (p, init = {}) => fetch(p, { ...init, headers: { ...(init.headers || {}), Authorization: "Bearer test-token" } }),
+};
+window.__setState = (eid, state, attrs) => {
+  const old = hass.states[eid] || { entity_id: eid, attributes: {} };
+  hass.states = { ...hass.states, [eid]: { ...old, state, attributes: { ...old.attributes, ...(attrs || {}) } } };
+  window.__hass = { ...hass, states: hass.states }; panel.hass = window.__hass;
+};
+await import("/home_map/panel.js?v=test");
+const panel = document.createElement("home-map-panel");
+document.body.appendChild(panel);
+window.__hass = hass; panel.hass = hass; window.__panel = panel;
+</script>
+</body></html>
