@@ -1,0 +1,46 @@
+{
+ "config/floor_registry/list": [
+  {
+   "floor_id": "ground",
+   "name": "Ground",
+   "level": 0
+  },
+  {
+   "floor_id": "first",
+   "name": "First",
+   "level": 1
+  }
+ ],
+ "config/area_registry/list": [
+  {
+   "area_id": "lounge",
+   "name": "Lounge",
+   "floor_id": "ground"
+  },
+  {
+   "area_id": "hall",
+   "name": "Hall",
+   "floor_id": "ground"
+  },
+  {
+   "area_id": "kitchen",
+   "name": "Kitchen",
+   "floor_id": "ground"
+  },
+  {
+   "area_id": "garden",
+   "name": "Garden",
+   "floor_id": "ground"
+  },
+  {
+   "area_id": "bedroom",
+   "name": "Bedroom",
+   "floor_id": "first"
+  },
+  {
+   "area_id": "landing",
+   "name": "Landing",
+   "floor_id": "first"
+  }
+ ]
+}

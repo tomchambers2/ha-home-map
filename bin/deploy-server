@@ -16,6 +16,7 @@ ha_post() { curl -fsS -m 60 -X POST -H "Authorization: Bearer $HA_TOKEN" -H "Con
 
 python3 -m py_compile custom_components/home_map/*.py
 node --check custom_components/home_map/panel.js
+node --check custom_components/home_map/static/house3d.js
 
 mapfile -t FILES < <(git ls-files custom_components/home_map | grep -v -E '\.bak|\.md$')
 declare -A LIVE

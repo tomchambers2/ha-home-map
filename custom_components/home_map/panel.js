@@ -220,10 +220,11 @@ class HomeMapPanel extends HTMLElement {
     const gv=window.__homeMapV||0;
     if(!this._rendered||this._bv!==gv||themeChanged){
       if(window.__homeMapBuildDom)this._buildDom=window.__homeMapBuildDom;
-      this._buildDom();this._rendered=true;this._bv=gv;if(!themeChanged||!p)this._loadData();
+      this._exit3D();this._buildDom();this._rendered=true;this._bv=gv;if(!themeChanged||!p)this._loadData();
       else{this._hmCache=null;this._refreshTabs();this._renderSidebar();this._scheduleRender()}
     }
-    if(this._sc(p,h)){this._hmCache=null;this._scheduleRender()}}
+    if(this._sc(p,h)){this._hmCache=null;this._scheduleRender()}
+    if(this._h3d&&!this._h3dRaf)this._h3dRaf=requestAnimationFrame(()=>{this._h3dRaf=null;if(this._h3d)this._h3d.update()})}
   _sc(a,b){if(!a)return true;const f=this._floor();if(!f)return false;for(const rm of f.rooms){for(const k of["temperature","humidity","occupancy"])for(const el of(rm.sensors?.[k]||[]))if(el.entity_id&&a.states[el.entity_id]?.state!==b.states[el.entity_id]?.state)return true;for(const el of(rm.sensors?.air_quality||[])){const eid=this._resolveAqEntity(el);if(eid&&a.states[eid]?.state!==b.states[eid]?.state)return true}for(const k of["lights","plugs","climate","windows"])for(const el of(rm[k]||[])){if(!el.entity_id)continue;const ea=a.states[el.entity_id],eb=b.states[el.entity_id];if(ea?.state!==eb?.state)return true;if(k==="lights"&&(ea?.attributes?.brightness!==eb?.attributes?.brightness||ea?.attributes?.color_temp!==eb?.attributes?.color_temp||(ea?.attributes?.rgb_color||[]).join()!==(eb?.attributes?.rgb_color||[]).join()))return true}for(const rd of(rm.radar||[]))for(let t=1;t<=(rd.max_targets||3);t++)for(const s of["x","y","direction"]){const eid=`sensor.${rd.entity_prefix}_target_${t}_${s}`;if(a.states[eid]?.state!==b.states[eid]?.state)return true}}return false}
 
   /* ── data ─────────────────────────────────────────────── */
@@ -350,6 +351,8 @@ class HomeMapPanel extends HTMLElement {
 .view3d-btn.on{background:${C.accent};color:#fff;border-color:${C.accent}}
 .main{display:flex;flex:1;overflow:hidden;position:relative}
 canvas{flex:1;display:block;cursor:default;min-width:0}
+canvas.over{position:relative;z-index:1;pointer-events:none}
+.h3d{position:absolute;inset:0;display:none;z-index:0;overflow:hidden}
 .sidebar{width:420px;min-width:420px;background:${C.card};border-left:1px solid ${C.border};padding:16px;overflow-y:auto;display:none;flex-shrink:0;font-size:15px}
 .sidebar.open{display:block}
 .sidebar h3{margin:0 0 12px;font-size:22px;font-weight:600;color:${C.text}}.sidebar label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:${C.textMuted};margin:14px 0 6px}
@@ -375,7 +378,7 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
 </style>
 <div class="shell">
 <div class="toolbar"><div class="section" id="ft"></div><div class="sep"></div><div class="section" id="lb"></div><button class="view3d-btn" id="v3d" style="margin-left:auto">3D</button><button class="edit-btn" id="eb">Edit</button></div>
-<div class="main"><canvas id="cv"></canvas><div class="sidebar" id="sb"></div><div class="legend" id="lg"></div><div class="people-bar" id="pb"></div><div class="entity-popover" id="ep"></div></div>
+<div class="main"><div class="h3d" id="h3d"></div><canvas id="cv"></canvas><div class="sidebar" id="sb"></div><div class="legend" id="lg"></div><div class="people-bar" id="pb"></div><div class="entity-popover" id="ep"></div></div>
 </div>`;
     const S=this.shadowRoot;this._cv=S.getElementById("cv");this._ctx=this._cv.getContext("2d");this._sb=S.getElementById("sb");this._lg=S.getElementById("lg");this._pb=S.getElementById("pb");this._ep=S.getElementById("ep");this._ep.addEventListener("mouseenter",()=>{clearTimeout(this._popoverHideTimer);this._popoverHideTimer=null});this._ep.addEventListener("mouseleave",()=>{this._popoverHideTimer=setTimeout(()=>this._hideEntityPopover(),300)});
     const lc=S.getElementById("lb");
@@ -388,13 +391,14 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
       }else{
         this._layers[L.id]=!this._layers[L.id];b.classList.toggle("on",this._layers[L.id]);
       }
-      this._hmCache=null;this._scheduleRender();this._updateLegend();if(this._aqSel)this._aqSel.style.display=this._layers.air_quality?"inline-block":"none"});lc.appendChild(b);
-      if(L.id==="air_quality"){const sel=document.createElement("select");sel.className="aq-sel";sel.style.display=this._layers.air_quality?"inline-block":"none";for(const[k,m]of Object.entries(AQ_METRICS)){const o=document.createElement("option");o.value=k;o.textContent=m.label;if(k===this._aqMetric)o.selected=true;sel.appendChild(o)}sel.addEventListener("change",()=>{this._aqMetric=sel.value;this._hmCache=null;this._scheduleRender();this._updateLegend()});lc.appendChild(sel);this._aqSel=sel}}
+      this._hmCache=null;this._scheduleRender();this._updateLegend();if(this._h3d)this._h3d.setLayers();if(this._aqSel)this._aqSel.style.display=this._layers.air_quality?"inline-block":"none"});lc.appendChild(b);
+      if(L.id==="air_quality"){const sel=document.createElement("select");sel.className="aq-sel";sel.style.display=this._layers.air_quality?"inline-block":"none";for(const[k,m]of Object.entries(AQ_METRICS)){const o=document.createElement("option");o.value=k;o.textContent=m.label;if(k===this._aqMetric)o.selected=true;sel.appendChild(o)}sel.addEventListener("change",()=>{this._aqMetric=sel.value;this._hmCache=null;this._scheduleRender();this._updateLegend();if(this._h3d)this._h3d.setLayers()});lc.appendChild(sel);this._aqSel=sel}}
     S.getElementById("eb").addEventListener("click",()=>{this._editMode=!this._editMode;const eb=S.getElementById("eb");eb.classList.toggle("on",this._editMode);eb.textContent=this._editMode?"Done":"Edit";
-      if(this._editMode&&this._view3d){this._view3d=false;S.getElementById("v3d").classList.remove("on")}
+      if(this._editMode&&this._view3d){this._view3d=false;S.getElementById("v3d").classList.remove("on");this._exit3D()}
       this._selRoom=null;this._selElem=null;this._mergeSet.clear();this._refreshTabs();this._renderSidebar();this._scheduleRender()});
     S.getElementById("v3d").addEventListener("click",()=>{this._view3d=!this._view3d;const b=S.getElementById("v3d");b.classList.toggle("on",this._view3d);
       if(this._view3d&&this._editMode){this._editMode=false;S.getElementById("eb").classList.remove("on");S.getElementById("eb").textContent="Edit";this._selRoom=null;this._selElem=null;this._renderSidebar()}
+      if(this._view3d)this._enter3D();else this._exit3D();
       this._userZoom=false;this._scheduleRender()});
     this._cv.addEventListener("mousedown",this._boundMouse.down);this._cv.addEventListener("mousemove",this._boundMouse.move);this._cv.addEventListener("mouseup",this._boundMouse.up);this._cv.addEventListener("mouseleave",this._boundMouse.up);
     // Prevent context menu on canvas
@@ -472,9 +476,36 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
     });
     this._ro=new ResizeObserver(()=>this._resizeCanvas());this._ro.observe(this._cv);this._resizeCanvas();this._updateLegend();
   }
-  disconnectedCallback(){if(this._ro)this._ro.disconnect();cancelAnimationFrame(this._rafId)}
+  disconnectedCallback(){if(this._ro)this._ro.disconnect();cancelAnimationFrame(this._rafId);this._exit3D()}
 
-  _refreshTabs(){const c=this.shadowRoot.getElementById("ft");if(!c)return;c.innerHTML="";this._floors.forEach((f,i)=>{const b=document.createElement("button");b.className="tab"+(i===this._floorIdx?" active":"");b.textContent=f.name;b.addEventListener("click",()=>{this._floorIdx=i;this._selRoom=null;this._selElem=null;this._hmCache=null;this._refreshTabs();this._renderSidebar();this._scheduleRender()});c.appendChild(b)});if(this._editMode){const ab=document.createElement("button");ab.className="tab add";ab.textContent="+";ab.addEventListener("click",()=>{const n=prompt("Floor name:",`Floor ${this._floors.length+1}`);if(!n)return;this._floors.push({id:uid(),name:n,rooms:[]});this._floorIdx=this._floors.length-1;this._debounceSave();this._refreshTabs();this._scheduleRender()});c.appendChild(ab)}}
+  /* ── 3D view: the house in three.js, built in static/house3d.js ── */
+  async _enter3D(){
+    const host=this.shadowRoot.getElementById("h3d");if(!host)return;
+    host.style.display="block";this._cv.classList.add("over");this.shadowRoot.getElementById("v3d")?.classList.add("on");
+    if(this._h3d||this._h3dLoading)return;
+    this._h3dLoading=true;
+    try{
+      const v=new URL(import.meta.url).searchParams.get("v")||"";
+      const{House3D}=await import(`/home_map/static/house3d.js?v=${v}`);
+      if(this._view3d&&!this._h3d&&host.isConnected)this._h3d=new House3D(host,this._bridge3d());
+    }catch(e){console.error("home map 3D",e);host.textContent=`3D view failed to load: ${e.message}`;host.style.cssText+=";color:#E04525;padding:20px"}
+    finally{this._h3dLoading=false}
+  }
+  _exit3D(){
+    if(this._h3d){this._h3d.dispose();this._h3d=null}
+    const host=this.shadowRoot&&this.shadowRoot.getElementById("h3d");if(host)host.style.display="none";
+    if(this._cv)this._cv.classList.remove("over");
+  }
+  _bridge3d(){const p=this;return{
+    hass:()=>p._hass,floors:()=>p._floors,upm:()=>p._upm,layers:()=>p._layers,floorIdx:()=>p._floorIdx,colors:()=>C,
+    radar:(rm,cb)=>p._radarTargets(rm,cb),solar:()=>p._solarVals(),resolveAq:el=>p._resolveAqEntity(el),aqUnit:()=>AQ_METRICS[p._aqMetric].unit,
+    heat:(type,v)=>{if(type==="temperature")return tempToRgb(v);if(type==="humidity")return humToRgb(v);const m=AQ_METRICS[p._aqMetric];return aqToRgb(v,m.min,m.max,m.stops)},
+    popover:(el,sx,sy)=>{clearTimeout(p._popoverHideTimer);p._popoverHideTimer=null;p._showEntityPopover({el,sx,sy})},
+    hidePopover:()=>{if(p._popoverEntity&&!p._popoverHideTimer)p._popoverHideTimer=setTimeout(()=>p._hideEntityPopover(),300)},
+    floorChanged:i=>{p._floorIdx=i;p._refreshTabs()},
+  }}
+
+  _refreshTabs(){const c=this.shadowRoot.getElementById("ft");if(!c)return;c.innerHTML="";this._floors.forEach((f,i)=>{const b=document.createElement("button");b.className="tab"+(i===this._floorIdx?" active":"");b.textContent=f.name;b.addEventListener("click",()=>{this._floorIdx=i;this._selRoom=null;this._selElem=null;this._hmCache=null;this._refreshTabs();this._renderSidebar();this._scheduleRender();if(this._h3d)this._h3d.setFloor(i)});c.appendChild(b)});if(this._editMode){const ab=document.createElement("button");ab.className="tab add";ab.textContent="+";ab.addEventListener("click",()=>{const n=prompt("Floor name:",`Floor ${this._floors.length+1}`);if(!n)return;this._floors.push({id:uid(),name:n,rooms:[]});this._floorIdx=this._floors.length-1;this._debounceSave();this._refreshTabs();this._scheduleRender()});c.appendChild(ab)}}
 
   _updateLegend(){const l=this._lg;if(!l)return;l.innerHTML="";const a=this._layers.temperature?"temperature":this._layers.humidity?"humidity":this._layers.air_quality?"air_quality":null;if(!a){l.style.display="none";return}l.style.display="flex";
     const aqM=a==="air_quality"?AQ_METRICS[this._aqMetric]:null;
@@ -519,127 +550,6 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
   _toScreen(wx,wy){return[wx*this._scale+this._panX,wy*this._scale+this._panY]}
   _elemWorld(rm,el){const b=rmBounds(rm);return[b.x+el.x*b.w,b.y+el.y*b.h]}
 
-  /* ── 3D isometric view ───────────────────────────────────
-   * Extrudes each room's floor rects into a simple massing block (no real
-   * geometry/openings, no photos — see home-map README for why). */
-  _autoFit3D(f){
-    const H=2.4*this._upm;
-    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-    const pts=[];
-    for(const rm of f.rooms)for(const r of rmRects(rm))
-      pts.push([r.x,r.y,0],[r.x+r.w,r.y,0],[r.x,r.y+r.h,0],[r.x+r.w,r.y+r.h,0],
-                [r.x,r.y,H],[r.x+r.w,r.y,H],[r.x,r.y+r.h,H],[r.x+r.w,r.y+r.h,H]);
-    if(!pts.length){this._scale3d=1;this._panX3d=this._cvW/2;this._panY3d=this._cvH/2;return}
-    for(const[wx,wy,wz]of pts){const px=(wx-wy)*.866,py=(wx+wy)*.5-wz;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
-    const fw=x1-x0,fh=y1-y0;if(fw<=0||fh<=0){this._scale3d=1;this._panX3d=this._cvW/2;this._panY3d=this._cvH/2;return}
-    this._scale3d=Math.min((this._cvW-PAD*2)/fw,(this._cvH-PAD*2)/fh,3);
-    this._panX3d=(this._cvW-fw*this._scale3d)/2-x0*this._scale3d;
-    this._panY3d=(this._cvH-fh*this._scale3d)/2-y0*this._scale3d;
-  }
-  _iso3(wx,wy,wz){const s=this._scale3d;return[(wx-wy)*.866*s+this._panX3d,(wx+wy)*.5*s-wz*s+this._panY3d]}
-  _shade(rgba,amt){const m=rgba.match(/rgba?\((\d+),(\d+),(\d+)(?:,([\d.]+))?\)/);if(!m)return rgba;const f=v=>Math.max(0,Math.min(255,Math.round(+v+255*amt)));return`rgba(${f(m[1])},${f(m[2])},${f(m[3])},${m[4]??1})`}
-  _shadeA(rgba,amt,a){const m=rgba.match(/rgba?\((\d+),(\d+),(\d+)/);if(!m)return rgba;const f=v=>Math.max(0,Math.min(255,Math.round(+v+255*amt)));return`rgba(${f(m[1])},${f(m[2])},${f(m[3])},${a})`}
-  /* The 3D view is a cut-away: low walls so everything inside stays visible. Every 2D layer is drawn here too. */
-  _draw3D(ctx,f){
-    this._autoFit3D(f);this._hits3d=[];
-    const WH=.55*this._upm,L=this._layers;
-    const rooms=[...f.rooms].sort((a,b)=>{const ba=rmBounds(a),bb=rmBounds(b);return(ba.x+ba.w/2+ba.y+ba.h/2)-(bb.x+bb.w/2+bb.y+bb.h/2)});
-    const poly=(pts,fill,stroke)=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
-    // which heat layer colours the floors
-    const hType=L.temperature?"temperature":L.humidity?"humidity":L.air_quality?"air_quality":null;
-    const aqM=hType==="air_quality"?AQ_METRICS[this._aqMetric]:null;
-    let lo=0,hi=1,colorFn=null;
-    if(hType==="temperature"){lo=0;hi=30;colorFn=v=>tempToRgb(v,lo,hi)}else if(hType==="humidity"){lo=0;hi=100;colorFn=v=>humToRgb(v,lo,hi)}else if(aqM){lo=aqM.min;hi=aqM.max;colorFn=v=>aqToRgb(v,lo,hi,aqM.stops)}
-    this._hmRange=hType?{min:lo,max:hi,type:hType}:null;
-    const sensorVals=(rm,type)=>(rm.sensors?.[type]||[]).map(el=>{const eid=type==="air_quality"?this._resolveAqEntity(el):el.entity_id;const s=eid?this._hass.states[eid]:null;const v=s?parseFloat(s.state):NaN;return{el,eid,v}});
-    const at=(rm,el,z)=>{const[wx,wy]=this._elemWorld(rm,el);return this._iso3(wx,wy,z||0)};
-    // floors
-    for(const rm of rooms){
-      let fill=C.room3d;
-      if(colorFn){const vs=sensorVals(rm,hType).map(x=>x.v).filter(v=>!isNaN(v));if(vs.length){const[r,g,b]=colorFn(vs.reduce((a,b)=>a+b,0)/vs.length);fill=`rgba(${r},${g},${b},.6)`}}
-      rm._fill3d=fill;
-      for(const r of rmRects(rm))poly([this._iso3(r.x,r.y,0),this._iso3(r.x+r.w,r.y,0),this._iso3(r.x+r.w,r.y+r.h,0),this._iso3(r.x,r.y+r.h,0)],fill);
-    }
-    for(const rm of rooms){
-      const isSel=rm===this._selRoom;
-      // walls: only the outer boundary, only the two faces that point at the viewer
-      const wallA=C.room3d.includes("94,100")?.92:.95;
-      for(const e of rmOuterEdges(rm)){
-        const a=[this._iso3(e.x0,e.y0,0),this._iso3(e.x1,e.y1,0)],b=[this._iso3(e.x1,e.y1,WH),this._iso3(e.x0,e.y0,WH)];
-        const front=e.ny===1||e.nx===1;
-        if(front){if(isSel){ctx.save();ctx.shadowColor="rgba(123,97,255,.5)";ctx.shadowBlur=14}
-          poly([a[0],a[1],b[0],b[1]],this._shadeA(C.room3d,e.ny===1?-.12:-.22,wallA),C.wallStroke);if(isSel)ctx.restore()}
-        else{ctx.strokeStyle=C.wallStroke;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a[0][0],a[0][1]);ctx.lineTo(a[1][0],a[1][1]);ctx.stroke()}
-      }
-      const b=rmBounds(rm);const[lx,ly]=this._iso3(b.x+b.w/2,b.y+b.h/2,0);
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=4;ctx.fillStyle=C.text;ctx.font=`600 13px ${C.font}`;ctx.fillText(rm.name||"?",lx,ly);ctx.restore();
-      // lights: glow on the floor + marker
-      if(L.lights)for(const el of(rm.lights||[])){const s=this._hass.states[el.entity_id];const[px,py]=at(rm,el,0);
-        if(!s){drawMissingEntity(ctx,px,py-14);continue}
-        const on=s.state==="on";
-        if(on){const bri=(s.attributes?.brightness||255)/255,rgb=s.attributes?.rgb_color||[255,210,80];const rad=(70+50*bri)*this._scale3d/2;
-          ctx.save();ctx.translate(px,py);ctx.scale(1,.5);const g=ctx.createRadialGradient(0,0,0,0,0,rad);g.addColorStop(0,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${.3+.4*bri})`);g.addColorStop(1,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rad,0,Math.PI*2);ctx.fill();ctx.restore()}
-        this._stem(ctx,px,py);ctx.beginPath();ctx.arc(px,py-14,12,0,Math.PI*2);ctx.fillStyle=C.pillBg;ctx.fill();ctx.strokeStyle=on?ELEM_COL.lights:C.pillBorder;ctx.lineWidth=on?2:1;ctx.stroke();drawIcon(ctx,"lights",px,py-14,14,on);
-        this._hits3d.push({x:px,y:py-14,el,type:"lights"});
-      }
-      if(L.plugs)for(const el of(rm.plugs||[])){const s=this._hass.states[el.entity_id];const[px,py]=at(rm,el,0);
-        if(!s){drawMissingEntity(ctx,px,py-14);continue}
-        this._stem(ctx,px,py);this._plugMarker(ctx,px,py-14,s.state);this._hits3d.push({x:px,y:py-14,el,type:"plugs"});
-      }
-      if(L.heating)for(const el of(rm.climate||[])){const s=this._hass.states[el.entity_id];const[px,py]=at(rm,el,0);
-        if(!s){drawMissingEntity(ctx,px,py-14);continue}
-        const active=s.state==="heat"&&s.attributes?.temperature>(s.attributes?.current_temperature||0);
-        if(active){ctx.save();ctx.translate(px,py);ctx.scale(1,.5);const g=ctx.createRadialGradient(0,0,0,0,0,40);g.addColorStop(0,"rgba(255,60,20,.35)");g.addColorStop(1,"rgba(255,60,20,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,40,0,Math.PI*2);ctx.fill();ctx.restore()}
-        this._stem(ctx,px,py);ctx.beginPath();ctx.arc(px,py-14,13,0,Math.PI*2);ctx.fillStyle=C.pillBg;ctx.fill();drawIcon(ctx,"climate",px,py-14,16,active);
-        const t=s.attributes?.temperature,c2=s.attributes?.current_temperature;if(t!=null)this._pill(ctx,px,py-36,c2!=null?`${c2}→${t}°`:`→${t}°`,active?C.coral:C.textMuted);
-      }
-      if(L.windows)for(const el of(rm.windows||[])){const s=this._hass.states[el.entity_id];const[px,py]=at(rm,el,0);
-        if(!s){drawMissingEntity(ctx,px,py-14);continue}
-        const open=s.state==="on";this._stem(ctx,px,py);ctx.beginPath();ctx.arc(px,py-14,13,0,Math.PI*2);ctx.fillStyle=C.pillBg;ctx.fill();drawIcon(ctx,"windows",px,py-14,open?18:14,open);
-        if(open)this._pill(ctx,px,py-36,"Open",C.coral);else{ctx.beginPath();ctx.arc(px,py-1,3,0,Math.PI*2);ctx.fillStyle=C.green;ctx.fill()}
-      }
-      // heat-layer values
-      if(hType){const unit=hType==="temperature"?"°C":hType==="humidity"?"%":aqM.unit;const col=hType==="temperature"?C.amber:hType==="humidity"?"#2196f3":"#9c27b0";
-        for(const{el,eid,v}of sensorVals(rm,hType)){const[px,py]=at(rm,el,0);
-          if(eid===null){this._pill(ctx,px,py-12,"n/a",C.textMuted);continue}
-          if(!this._hass.states[eid]){drawMissingEntity(ctx,px,py-12);continue}
-          if(isNaN(v))continue;this._pill(ctx,px,py-12,`${v.toFixed(1)}${unit}`,col)}}
-      // people
-      if(L.occupancy){
-        for(const el of(rm.sensors?.occupancy||[])){const s=this._hass.states[el.entity_id];const[px,py]=at(rm,el,0);
-          if(!s){drawMissingEntity(ctx,px,py-14);continue}
-          this._figure(ctx,px,py,s.state==="on"||parseFloat(s.state)>0)}
-        this._radarTargets(rm,(wx,wy)=>{const[px,py]=this._iso3(wx,wy,0);this._figure(ctx,px,py,true)});
-      }
-    }
-    if(L.solar){this._drawRoof3D(ctx,f);this._drawSolarHud(ctx)}
-  }
-  _stem(ctx,px,py){ctx.strokeStyle="rgba(186,192,202,.35)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,py-2);ctx.stroke();ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(px,py,7,3.5,0,0,Math.PI*2);ctx.fill()}
-  /* standing person: head + body, green when someone is there */
-  _figure(ctx,px,py,on){
-    const col=on?ELEM_COL.occupancy:"rgba(150,150,150,.5)";
-    ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(px,py,9,4.5,0,0,Math.PI*2);ctx.fill();
-    if(on){ctx.save();ctx.translate(px,py);ctx.scale(1,.5);const g=ctx.createRadialGradient(0,0,0,0,0,28);g.addColorStop(0,"rgba(76,175,80,.35)");g.addColorStop(1,"rgba(76,175,80,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.fill();ctx.restore()}
-    const s=on?1:.7;ctx.fillStyle=col;
-    ctx.beginPath();ctx.roundRect(px-5*s,py-22*s,10*s,17*s,5*s);ctx.fill();
-    ctx.beginPath();ctx.arc(px,py-27*s,5*s,0,Math.PI*2);ctx.fill();
-  }
-  /* solar array on the roof of the top floor */
-  _drawRoof3D(ctx,f){
-    if(this._floorIdx!==this._floors.length-1||!f.rooms.length)return;
-    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const rm of f.rooms){const b=rmBounds(rm);x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)}
-    const z=2.4*this._upm,ax=x0+(x1-x0)*.1,ay=y0+(y1-y0)*.08,aw=(x1-x0)*.45,ah=(y1-y0)*.3;
-    const v=this._solarVals();const live=v.pv!=null&&v.pv>0.01;
-    const cols=4,rows=2;
-    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-      const cx0=ax+aw*i/cols+2,cy0=ay+ah*j/rows+2,cw=aw/cols-4,ch=ah/rows-4;
-      ctx.beginPath();[[cx0,cy0],[cx0+cw,cy0],[cx0+cw,cy0+ch],[cx0,cy0+ch]].forEach(([x,y],k)=>{const[px,py]=this._iso3(x,y,z);k?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath();
-      ctx.fillStyle=live?"rgba(60,110,200,.9)":"rgba(40,60,110,.85)";ctx.fill();ctx.strokeStyle="rgba(190,200,220,.6)";ctx.lineWidth=1;ctx.stroke();
-    }
-    const[cx,cy]=this._iso3(ax+aw/2,ay+ah/2,z);
-    this._pill(ctx,cx,cy-22,v.pv==null?"Solar –":`Solar ${v.pv.toFixed(2)} kW`,live?ELEM_COL.lights:C.textMuted);
-  }
   /* radar target positions in world units, shared by the 2D and 3D views */
   _radarTargets(rm,cb){
     if(!rm.radar||!rm.radar.length)return;const b=rmBounds(rm);
@@ -656,7 +566,6 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
       }
     }
   }
-  _hit3(sx,sy){let best=null,bd=18;for(const h of(this._hits3d||[])){const d=Math.hypot(sx-h.x,sy-h.y);if(d<bd){bd=d;best=h}}return best}
 
   /* ── draw ─────────────────────────────────────────────── */
   _draw(){
@@ -665,7 +574,7 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
     // would go negative. The ResizeObserver redraws once it has a real size.
     if(this._cvW<=PAD*2||this._cvH<=PAD*2)return;
     const f=this._floor();if(!f)return;
-    if(this._view3d){this._draw3D(ctx,f);this._updatePeople();this._updateLegend();return}
+    if(this._view3d){this._hmRange=null;if(!this._h3d)this._enter3D();if(this._layers.solar)this._drawSolarHud(ctx);this._updatePeople();this._updateLegend();return}
     this._autoFit();
     if(this._editMode)this._drawGrid(ctx);
     if(this._layers.temperature||this._layers.humidity||this._layers.air_quality)this._drawHeatMap(ctx,f);
@@ -1097,7 +1006,7 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
 
   /* ── mouse ────────────────────────────────────────────── */
   _onDown(e){this._cv.focus();const f=this._floor();if(!f)return;const[sx,sy]=this._canvasXY(e);
-    if(this._view3d){if(e.button!==0)return;const h=this._hit3(sx,sy);if(h){const eid=h.el.entity_id,d=eid.split('.')[0];if(d==='light'||d==='switch')this._hass.callService(d,'toggle',{entity_id:eid})}return}
+    if(this._view3d)return;
     const[wx,wy]=this._toWorld(sx,sy);
     // Middle-click or ctrl+left-click → pan
     if(e.button===1||(e.button===0&&e.ctrlKey&&!e.shiftKey)){
@@ -1144,7 +1053,7 @@ canvas{flex:1;display:block;cursor:default;min-width:0}
     const room=this._hitRoom(wx,wy,f);if(room!==this._selRoom){this._selRoom=room;this._scheduleRender()}
   }
   _onMove(e){const[sx,sy]=this._canvasXY(e);
-    if(this._view3d){const h=this._hit3(sx,sy);if(h){this._cv.style.cursor="pointer";clearTimeout(this._popoverHideTimer);this._popoverHideTimer=null;if(h.type==="lights")this._showEntityPopover({el:h.el,sx:h.x,sy:h.y})}else{this._cv.style.cursor="default";if(this._popoverEntity&&!this._popoverHideTimer)this._popoverHideTimer=setTimeout(()=>this._hideEntityPopover(),300)}return}
+    if(this._view3d)return;
     const[wx,wy]=this._toWorld(sx,sy);const f=this._floor();
     if(this._action==="pan"){const d=this._actionData;this._panX=d.origPanX+(sx-d.startSx);this._panY=d.origPanY+(sy-d.startSy);this._hmCache=null;this._scheduleRender();return}
     if(this._action==="drag_elem"){const{elem,room}=this._actionData;const b=rmBounds(room);elem.el.x=clamp01((wx-b.x)/b.w);elem.el.y=clamp01((wy-b.y)/b.h);this._hmCache=null;this._scheduleRender();return}

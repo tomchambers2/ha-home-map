@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 
-from .api import HomeMapFloorPlanView
+from .api import HomeMapAssetView, HomeMapFloorPlanView
 from .const import DOMAIN, LOGGER
 from .store import HomeMapStore
 
@@ -33,14 +33,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN]["store"] = store
 
-    # Register API view
-    hass.http.register_view(HomeMapFloorPlanView)
-
-    # Register static path for panel JS
-    panel_path = hass.config.path("custom_components/home_map/panel.js")
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig("/home_map/panel.js", panel_path, False)]
-    )
+    # Views and static paths can only be added once per HA run; a config entry
+    # reload would otherwise try to add the same routes again.
+    if not hass.data[DOMAIN].get("http_registered"):
+        hass.http.register_view(HomeMapFloorPlanView)
+        hass.http.register_view(HomeMapAssetView)
+        component = hass.config.path("custom_components/home_map")
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig("/home_map/panel.js", f"{component}/panel.js", False),
+                # three.js and the 3D view; public code, same as panel.js
+                StaticPathConfig("/home_map/static", f"{component}/static", False),
+            ]
+        )
+        hass.data[DOMAIN]["http_registered"] = True
 
     # Register sidebar panel
     cache_buster = str(int(time.time()))
